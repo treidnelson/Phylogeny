@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teleostei Phylogeny: Drag and Drop</title>
+<style>
+:root{--bg:#fff;--fg:#1f2937;--line:#374151;--zone:#f3f4f6;--zb:#6b7280;--chip:#dbeafe;--chipb:#2563eb;--red:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#e5e7eb;--line:#9ca3af;--zone:#1f2937;--zb:#9ca3af;--chip:#1e3a8a;--chipb:#60a5fa;--red:#f87171}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font-family:Arial,Helvetica,sans-serif}
+h1{font-size:1.3rem;margin:0 0 4px}
+p.i{margin:0 0 12px;font-size:.95rem}
+#bank{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;padding:10px;border:2px dashed var(--zb);border-radius:8px;margin-bottom:12px}
+.chip{background:var(--chip);border:2px solid var(--chipb);border-radius:6px;padding:4px 10px;font-weight:bold;font-size:16px;cursor:grab;user-select:none;color:var(--fg)}
+.chip.sel{outline:3px solid #f59e0b}
+#wrap{width:100%;overflow:hidden}
+#tree{position:relative;width:1366px;height:740px;transform-origin:0 0}
+#tree svg{position:absolute;left:0;top:0}
+.l{position:absolute;transform:translateY(-50%);font-size:21px;white-space:nowrap}
+.b{font-weight:bold}
+.r{color:var(--red);font-size:22px;line-height:1.35}
+.z{position:absolute;width:176px;height:32px;transform:translateY(-50%);background:var(--zone);border:2px dashed var(--zb);border-radius:6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.z.over{border-color:#f59e0b}
+.z .chip{padding:2px 6px;font-size:17px;border:0;background:transparent;width:100%;text-align:center}
+.z.ok{background:#bbf7d0;border:2px solid #16a34a}.z.ok .chip{color:#111}
+.z.no{background:#fecaca;border:2px solid #dc2626}.z.no .chip{color:#111}
+#ctl{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font-size:1rem;padding:8px 16px;border-radius:6px;border:1px solid var(--chipb);background:var(--chip);color:var(--fg);cursor:pointer}
+#msg{font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Teleostei Phylogeny: Place the Missing Orders</h1>
+<p class="i">Drag each order from the word bank to its blank on the tree. (On a touch screen, tap a name, then tap a blank.) Use the red trait labels as clues.</p>
+<div id="bank" aria-label="Word bank"></div>
+<div id="wrap"><div id="tree"><svg width="1366" height="740" id="svg" stroke="currentColor" style="color:var(--line)" stroke-width="1.5"></svg></div></div>
+<div id="ctl"><button id="check">Check Answers</button><button id="reset">Reset</button><span id="msg" role="status"></span></div>
+<script>
+(function(){
+var answers=[["Elopiformes",473,29],["Anguilliformes",539,97],["Clupeiformes",773,197],["Siluriformes",866,303],["Salmoniformes",623,404],["Osmeriformes",575,484],["Myctophiformes",676,563],["Percopsiformes",919,597],["Gadiformes",961,649]];
+var labels=[["Teleostei",18,50,""],["Elopomorpha",270,35,""],["Albuliformes",520,59,"b"],["Osteoglossiformes",225,138,"b"],["Otocephala",594,212,""],["Cypriniformes",833,229,"b"],["Characiformes",836,265,"b"],["Gymnotiformes",867,345,"b"],["Euteleostei",369,392,""],["Galaxiiformes",573,354,"b"],["Aulopiformes",634,524,"b"],["Acanthomorpha",665,608,""],["Polymixiiformes",920,562,"b"],["Acanthopterygii",1012,692,""]];
+var reds=[["leptocephalus larvae",221,66],["Well developed tongue teeth",247,174],["excellent hearing",561,252],["Weberian Ossicles",869,385],["true teleosts",367,432],["True Fin Spines",674,648],["Most Derived,<br>Multiple Traits",1205,688]];
+var lines=[[110,47,158,47],[158,34,158,157],[158,34,268,34],[158,157,220,157],[417,34,466,34],[466,29,466,59],[466,29,471,29],[466,59,518,59],[518,59,518,97],[518,97,537,97],
+[219,143,219,274],[219,274,366,274],[366,212,366,392],[366,212,592,212],[718,212,770,212],[770,197,770,243],[770,197,771,197],[770,243,800,243],[800,229,800,283],[800,229,831,229],[800,283,830,283],[830,265,830,317],[830,265,834,265],[830,317,862,317],[862,303,862,345],[862,303,864,303],[862,345,864,345],
+[497,392,538,392],[538,354,538,506],[538,354,570,354],[567,354,567,404],[567,404,620,404],[538,484,572,484],[538,506,570,506],[570,506,570,541],[570,541,628,541],[628,524,628,575],[628,524,632,524],[628,575,664,575],[664,563,664,598],[664,563,672,563],
+[838,610,890,610],[890,580,890,670],[890,580,915,580],[915,562,915,597],[915,562,918,562],[915,597,918,597],[890,670,950,670],[950,649,950,695],[950,649,958,649],[950,695,1005,695]];
+var svg=document.getElementById('svg'),tree=document.getElementById('tree'),bank=document.getElementById('bank'),msg=document.getElementById('msg');
+var NS='http://www.w3.org/2000/svg';
+lines.forEach(function(a){var l=document.createElementNS(NS,'line');l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',a[2]);l.setAttribute('y2',a[3]);svg.appendChild(l);});
+labels.forEach(function(a){var d=document.createElement('div');d.className='l '+a[3];d.textContent=a[0];d.style.left=a[1]+'px';d.style.top=a[2]+'px';tree.appendChild(d);});
+reds.forEach(function(a){var d=document.createElement('div');d.className='l r';d.innerHTML=a[0];d.style.left=a[1]+'px';d.style.top=a[2]+'px';tree.appendChild(d);});
+var zones=[],selected=null,dragged=null;
+answers.forEach(function(a){var z=document.createElement('div');z.className='z';z.dataset.answer=a[0];z.style.left=a[1]+'px';z.style.top=a[2]+'px';z.setAttribute('aria-label','Blank for '+a[0]);tree.appendChild(z);zones.push(z);wire(z);});
+wire(bank);
+function mkChip(name){var c=document.createElement('div');c.className='chip';c.textContent=name;c.draggable=true;c.dataset.name=name;
+c.addEventListener('dragstart',function(e){dragged=c;e.dataTransfer.setData('text/plain',name);e.dataTransfer.effectAllowed='move';});
+c.addEventListener('dragend',function(){dragged=null;});
+c.addEventListener('click',function(e){e.stopPropagation();if(selected===c){c.classList.remove('sel');selected=null;return;}if(selected)selected.classList.remove('sel');selected=c;c.classList.add('sel');});
+return c;}
+function place(chip,target){
+ if(target!==bank&&target.firstChild){bank.appendChild(target.firstChild);}
+ target.appendChild(chip);clearMarks();
+}
+function wire(t){
+ t.addEventListener('dragover',function(e){e.preventDefault();t.classList.add('over');});
+ t.addEventListener('dragleave',function(){t.classList.remove('over');});
+ t.addEventListener('drop',function(e){e.preventDefault();t.classList.remove('over');if(dragged)place(dragged,t);});
+ t.addEventListener('click',function(){if(selected){var c=selected;c.classList.remove('sel');selected=null;place(c,t);}});
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function clearMarks(){zones.forEach(function(z){z.classList.remove('ok','no');});msg.textContent='';}
+function init(){bank.innerHTML='';zones.forEach(function(z){z.innerHTML='';});clearMarks();selected=null;
+ shuffle(answers.map(function(a){return a[0];})).forEach(function(n){bank.appendChild(mkChip(n));});}
+document.getElementById('reset').onclick=init;
+document.getElementById('check').onclick=function(){
+ var right=0,empty=0;
+ zones.forEach(function(z){z.classList.remove('ok','no');var c=z.firstChild;
+  if(!c){empty++;return;}
+  if(c.dataset.name===z.dataset.answer){z.classList.add('ok');right++;}else z.classList.add('no');});
+ msg.textContent=right===zones.length?'Perfect! All '+zones.length+' correct.':right+' of '+zones.length+' correct'+(empty?' ('+empty+' blank)':'')+'. Fix the red ones and try again.';
+};
+function fit(){var w=document.getElementById('wrap').clientWidth,s=Math.min(1,w/1366);tree.style.transform='scale('+s+')';document.getElementById('wrap').style.height=(740*s)+'px';}
+window.addEventListener('resize',fit);
+init();fit();
+})();
+</script>
+</body>
+</html>
